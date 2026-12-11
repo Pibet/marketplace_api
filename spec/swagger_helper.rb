@@ -1,43 +1,146 @@
-# frozen_string_literal: true
+require "rails_helper"
 
-require 'rails_helper'
+timestamp = { type: :string, format: "date-time" }
+money = { type: :string, example: "85000.00", description: "Decimal as string" }
 
 RSpec.configure do |config|
-  # Specify a root folder where Swagger JSON files are generated
-  # NOTE: If you're using the rswag-api to serve API descriptions, you'll need
-  # to ensure that it's configured to serve Swagger from the same folder
-  config.openapi_root = Rails.root.join('swagger').to_s
+  config.openapi_root = Rails.root.join("swagger").to_s
 
-  # Define one or more Swagger documents and provide global metadata for each one
-  # When you run the 'rswag:specs:swaggerize' rake task, the complete Swagger will
-  # be generated at the provided relative path under openapi_root
-  # By default, the operations defined in spec files are added to the first
-  # document below. You can override this behavior by adding a openapi_spec tag to the
-  # the root example_group in your specs, e.g. describe '...', openapi_spec: 'v2/swagger.json'
   config.openapi_specs = {
-    'v1/swagger.yaml' => {
-      openapi: '3.0.1',
+    "v1/swagger.yaml" => {
+      openapi: "3.0.1",
       info: {
-        title: 'API V1',
-        version: 'v1'
+        title: "Marketplace API",
+        version: "v1",
+        description: "Rails API aman dengan PostgreSQL: JWT + session revocation, " \
+                     "CRUD produk dengan ownership, dan order bertransaksi."
       },
       paths: {},
-      servers: [
-        {
-          url: 'https://{defaultHost}',
-          variables: {
-            defaultHost: {
-              default: 'www.example.com'
-            }
+      servers: [{ url: "/", description: "Current API Server" }],
+      components: {
+        securitySchemes: {
+          bearer_auth: { type: :http, scheme: :bearer, bearerFormat: "JWT" }
+        },
+        schemas: {
+          Error: {
+            type: :object,
+            properties: {
+              error: {
+                type: :object,
+                properties: {
+                  code: { type: :string, example: "validation_failed" },
+                  message: { type: :string, example: "Validation failed" },
+                  details: { type: :object, nullable: true }
+                },
+                required: %w[code message]
+              }
+            },
+            required: %w[error]
+          },
+          Developer: {
+            type: :object,
+            properties: {
+              id: { type: :integer }, name: { type: :string },
+              created_at: timestamp, updated_at: timestamp
+            },
+            required: %w[id name]
+          },
+          Session: {
+            type: :object,
+            properties: {
+              id: { type: :integer }, api_developer_id: { type: :integer },
+              ip_address: { type: :string, nullable: true },
+              expires_at: timestamp, created_at: timestamp,
+              status: { type: :string, enum: %w[active expired] }
+            },
+            required: %w[id api_developer_id expires_at status]
+          },
+          ProductInput: {
+            type: :object,
+            properties: {
+              product: {
+                type: :object,
+                properties: {
+                  name: { type: :string, example: "Kopi Arabika Gayo 250g" },
+                  description: { type: :string, nullable: true, example: "Biji kopi sangrai" },
+                  price: { type: :number, example: 85_000 },
+                  stock: { type: :integer, example: 20 }
+                }
+              }
+            },
+            required: %w[product]
+          },
+          Product: {
+            type: :object,
+            properties: {
+              id: { type: :integer }, api_developer_id: { type: :integer },
+              name: { type: :string }, description: { type: :string, nullable: true },
+              price: money, stock: { type: :integer },
+              created_at: timestamp, updated_at: timestamp
+            },
+            required: %w[id api_developer_id name price stock]
+          },
+          ProductList: {
+            type: :object,
+            properties: {
+              data: { type: :array, items: { "$ref" => "#/components/schemas/Product" } },
+              meta: {
+                type: :object,
+                properties: {
+                  page: { type: :integer }, per_page: { type: :integer }, total: { type: :integer }
+                },
+                required: %w[page per_page total]
+              }
+            },
+            required: %w[data meta]
+          },
+          OrderInput: {
+            type: :object,
+            properties: {
+              order: {
+                type: :object,
+                properties: {
+                  items: {
+                    type: :array,
+                    items: {
+                      type: :object,
+                      properties: {
+                        product_id: { type: :integer, example: 1 },
+                        quantity: { type: :integer, example: 2 }
+                      },
+                      required: %w[product_id quantity]
+                    }
+                  }
+                },
+                required: %w[items]
+              }
+            },
+            required: %w[order]
+          },
+          Order: {
+            type: :object,
+            properties: {
+              id: { type: :integer }, api_developer_id: { type: :integer },
+              status: { type: :string, enum: %w[placed cancelled] },
+              total: money,
+              items: {
+                type: :array,
+                items: {
+                  type: :object,
+                  properties: {
+                    product_id: { type: :integer }, product_name: { type: :string },
+                    quantity: { type: :integer }, unit_price: money, subtotal: money
+                  }
+                }
+              },
+              created_at: timestamp, updated_at: timestamp
+            },
+            required: %w[id status total items]
           }
         }
-      ]
+      }
     }
   }
 
-  # Specify the format of the output Swagger file when running 'rswag:specs:swaggerize'.
-  # The openapi_specs configuration option has the filename including format in
-  # the key, this may want to be changed to avoid putting yaml in json files.
-  # Defaults to json. Accepts ':json' and ':yaml'.
   config.openapi_format = :yaml
 end

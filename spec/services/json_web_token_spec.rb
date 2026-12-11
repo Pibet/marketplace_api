@@ -27,7 +27,7 @@ RSpec.describe JsonWebToken do
   it "rejects a token signed with a different secret" do
     payload = claims.merge(iat: Time.current.to_i, exp: 5.minutes.from_now.to_i,
                            iss: described_class::ISSUER, aud: described_class::AUDIENCE)
-    token = JWT.encode(payload, "another-secret", "HS256")
+    token = JWT.encode(payload, "another-secret-that-is-long-enough-for-hs256", "HS256")
 
     expect { described_class.decode(token) }.to raise_error(described_class::DecodeError)
   end
