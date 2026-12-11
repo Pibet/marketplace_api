@@ -1,0 +1,64 @@
+digraph ERD {
+  graph [rankdir=LR, fontname="Helvetica", bgcolor="white", pad=0.4, nodesep=0.6, ranksep=1.1,
+         label="Marketplace API - ERD (PostgreSQL)", labelloc=t, fontsize=18];
+  node  [shape=plain, fontname="Helvetica", fontsize=11];
+  edge  [fontname="Helvetica", fontsize=10, color="#555555", arrowhead=crow, arrowtail=tee, dir=both];
+
+  api_developers [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+      <tr><td bgcolor="#1f4e79" colspan="2"><font color="white"><b>api_developers</b></font></td></tr>
+      <tr><td align="left"><b>id</b></td><td align="left">bigint PK</td></tr>
+      <tr><td align="left">name</td><td align="left">string NOT NULL, UNIQUE, CHECK 1..100</td></tr>
+      <tr><td align="left">password_digest</td><td align="left">string NOT NULL (BCrypt)</td></tr>
+      <tr><td align="left">created_at / updated_at</td><td align="left">datetime</td></tr>
+    </table>>];
+
+  api_sessions [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+      <tr><td bgcolor="#2e75b6" colspan="2"><font color="white"><b>api_sessions</b></font></td></tr>
+      <tr><td align="left"><b>id</b></td><td align="left">bigint PK</td></tr>
+      <tr><td align="left">api_developer_id</td><td align="left">FK NOT NULL</td></tr>
+      <tr><td align="left">jti</td><td align="left">string NOT NULL, UNIQUE</td></tr>
+      <tr><td align="left">ip_address</td><td align="left">string</td></tr>
+      <tr><td align="left">expires_at</td><td align="left">datetime NOT NULL, INDEX</td></tr>
+      <tr><td align="left">metadata</td><td align="left">jsonb NOT NULL default {}</td></tr>
+    </table>>];
+
+  products [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+      <tr><td bgcolor="#548235" colspan="2"><font color="white"><b>products</b></font></td></tr>
+      <tr><td align="left"><b>id</b></td><td align="left">bigint PK</td></tr>
+      <tr><td align="left">api_developer_id</td><td align="left">FK NOT NULL (owner)</td></tr>
+      <tr><td align="left">name</td><td align="left">string NOT NULL, CHECK 1..100</td></tr>
+      <tr><td align="left">description</td><td align="left">text</td></tr>
+      <tr><td align="left">price</td><td align="left">decimal(12,2) NOT NULL, CHECK &gt;= 0</td></tr>
+      <tr><td align="left">stock</td><td align="left">integer NOT NULL, CHECK &gt;= 0</td></tr>
+      <tr><td align="left" colspan="2"><i>UNIQUE (api_developer_id, name)</i></td></tr>
+    </table>>];
+
+  orders [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+      <tr><td bgcolor="#c55a11" colspan="2"><font color="white"><b>orders</b></font></td></tr>
+      <tr><td align="left"><b>id</b></td><td align="left">bigint PK</td></tr>
+      <tr><td align="left">api_developer_id</td><td align="left">FK NOT NULL (buyer)</td></tr>
+      <tr><td align="left">status</td><td align="left">string NOT NULL, CHECK IN (placed, cancelled)</td></tr>
+      <tr><td align="left">total</td><td align="left">decimal(12,2) NOT NULL, CHECK &gt;= 0</td></tr>
+    </table>>];
+
+  order_items [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+      <tr><td bgcolor="#7f6000" colspan="2"><font color="white"><b>order_items</b></font></td></tr>
+      <tr><td align="left"><b>id</b></td><td align="left">bigint PK</td></tr>
+      <tr><td align="left">order_id</td><td align="left">FK NOT NULL, ON DELETE CASCADE</td></tr>
+      <tr><td align="left">product_id</td><td align="left">FK NOT NULL, RESTRICT</td></tr>
+      <tr><td align="left">quantity</td><td align="left">integer NOT NULL, CHECK &gt; 0</td></tr>
+      <tr><td align="left">unit_price</td><td align="left">decimal(12,2) NOT NULL, CHECK &gt;= 0</td></tr>
+      <tr><td align="left" colspan="2"><i>UNIQUE (order_id, product_id)</i></td></tr>
+    </table>>];
+
+  api_developers -> api_sessions [label="1 : N"];
+  api_developers -> products     [label="1 : N  owns"];
+  api_developers -> orders       [label="1 : N  places"];
+  orders         -> order_items  [label="1 : N"];
+  products       -> order_items  [label="1 : N"];
+}
