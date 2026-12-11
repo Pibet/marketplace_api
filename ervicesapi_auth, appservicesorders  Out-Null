@@ -1,0 +1,17 @@
+[33mcommit 2e348c579d9fde5281cf548f07f05cb4b1d4f31b[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m
+Author: Filbert Ongko <fongko91@gmail.com>
+Date:   Fri Dec 11 10:47:16 2026 +0700
+
+    feat: add products, orders and order_items with DB constraints
+
+[33mcommit 4a073d09279687487ba87c18c2c85c70899a4c58[m
+Author: Filbert Ongko <fongko91@gmail.com>
+Date:   Fri Dec 11 10:44:05 2026 +0700
+
+    feat: add api_developers and api_sessions with BCrypt passwords
+
+[33mcommit 418bffbab428f54bd12bbfe6688a44eb044dd8e9[m
+Author: Filbert Ongko <fongko91@gmail.com>
+Date:   Fri Dec 11 10:23:34 2026 +0700
+
+    chore: init Rails 8.1 API with PostgreSQL, RSpec and Rswag
